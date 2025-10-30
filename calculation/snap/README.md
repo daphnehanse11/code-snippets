@@ -54,4 +54,66 @@ cd /home/baogorek/devl/code-snippets/calculation/snap
 
 ## Visualization
 
-For map visualization code, see: `/home/baogorek/devl/Congressional-Hackathon-2025/PolicyEngine/plot_snap_impacts.py`
+### Static Hexagonal Cartogram
+
+Generate the static PNG visualization:
+
+```bash
+python3 plot_snap_hexmap.py
+```
+
+**Output:** `snap_benefits_by_district.png`
+
+**Features:**
+- Hexagonal cartogram (each hex = one congressional district)
+- All 436 districts matched perfectly
+- Orange-to-red color gradient
+- Summary statistics printed to console
+
+### Interactive Hexagonal Cartogram
+
+**View the interactive map:**
+```bash
+python3 -m http.server 8000
+# Open browser to http://localhost:8000/snap_hexmap_interactive.html
+```
+
+**Features:**
+- PolicyEngine branding and color scheme
+- Hexagonal cartogram layout (no geographic distortion)
+- **Interactive hover** - shows state name, district, and SNAP benefits
+- Statistics dashboard with total benefits ($69.4B), district count (436), and averages
+- Zoom and pan enabled
+- Clean white background (no basemap)
+
+### React Component for PolicyEngine App
+
+A production-ready React component is available in `SNAPDistrictMap.jsx`:
+
+**Integration steps:**
+1. Copy `SNAPDistrictMap.jsx` to `/src/pages/policy/output/snap/`
+2. Move data files to `/public/data/`:
+   - `hex_congressional_districts.geojson`
+   - `snap_by_congressional_district.csv`
+3. Add route in `PolicyEngine.jsx`
+4. Update imports to match PolicyEngine app structure
+
+**Dependencies:**
+- `react-plotly.js` (already installed)
+- `plotly.js` (already installed)
+
+## Files
+
+- `snap_districts.py` - Generate SNAP data by congressional district
+- `snap_by_congressional_district.csv` - SNAP benefit data (436 districts)
+- `plot_snap_hexmap.py` - Generate static hexagonal cartogram PNG
+- `snap_hexmap_interactive.html` - Interactive hexagonal cartogram
+- `convert_hex_to_geojson.py` - Convert hex shapefiles to GeoJSON
+- `hex_congressional_districts.geojson` - Hexagonal cartogram GeoJSON (608K)
+- `HexCDv31/` - Congressional district hex shapefile
+- `HexDDv20/` - Non-voting delegate districts hex shapefile
+- `SNAPDistrictMap.jsx` - React component for PolicyEngine app
+
+## Data Source
+
+Hexagonal cartogram from [The Downballot's maps database](https://docs.google.com/spreadsheets/d/1LrBXlqrtSZwyYOkpEEXFwQggvtR0bHHTxs9kq4kjOjw/edit)
