@@ -10,17 +10,22 @@ import { formatCurrency } from "../../../lang/format"; // Adjust path as needed
  */
 export default function SNAPDistrictMap(props) {
   const { metadata, mobile } = props;
-  const [geoJSON, setGeoJSON] = useState(null);
+  const [hexGeoJSON, setHexGeoJSON] = useState(null);
+  const [realGeoJSON, setRealGeoJSON] = useState(null);
   const [snapData, setSnapData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [mapType, setMapType] = useState('hex'); // 'hex' or 'real'
 
   useEffect(() => {
     async function loadData() {
       try {
-        // Load GeoJSON
-        const geoResponse = await fetch('/data/congressional_districts.geojson');
-        const geoData = await geoResponse.json();
+        // Load both GeoJSON files
+        const hexResponse = await fetch('/data/hex_congressional_districts.geojson');
+        const hexData = await hexResponse.json();
+
+        const realResponse = await fetch('/data/real_congressional_districts.geojson');
+        const realData = await realResponse.json();
 
         // Load SNAP data
         const snapResponse = await fetch('/data/snap_by_congressional_district.csv');
@@ -41,11 +46,13 @@ export default function SNAPDistrictMap(props) {
             geoid: geoid,
             stateFips: stateFips,
             districtNumber: cd,
-            totalSnap: parseFloat(values[2])
+            totalSnap: parseFloat(values[2]),
+            population: parseFloat(values[3])
           };
         }
 
-        setGeoJSON(geoData);
+        setHexGeoJSON(hexData);
+        setRealGeoJSON(realData);
         setSnapData(snapDataMap);
         setLoading(false);
       } catch (err) {
@@ -68,10 +75,15 @@ export default function SNAPDistrictMap(props) {
     </div>;
   }
 
+  // Get current GeoJSON based on map type
+  const geoJSON = mapType === 'hex' ? hexGeoJSON : realGeoJSON;
+
   // Calculate statistics
   const totalBenefits = Object.values(snapData).reduce((sum, d) => sum + d.totalSnap, 0);
+  const totalPopulation = Object.values(snapData).reduce((sum, d) => sum + d.population, 0);
   const districtCount = Object.keys(snapData).length;
   const avgBenefits = totalBenefits / districtCount;
+  const avgPopulation = totalPopulation / districtCount;
 
   // Prepare data for Plotly choropleth
   const locations = [];
@@ -80,12 +92,14 @@ export default function SNAPDistrictMap(props) {
   const customdata = [];
 
   geoJSON.features.forEach(feature => {
-    const state = feature.properties.STATE.padStart(2, '0');
-    const cd = feature.properties.CD.padStart(2, '0');
+    // Handle both hex and real GeoJSON property names
+    const state = (feature.properties.STATE || feature.properties.STATEFP).padStart(2, '0');
+    const cd = (feature.properties.CD || feature.properties.CD118FP).padStart(2, '0');
     const locId = state + cd;
 
     const snapInfo = snapData[locId];
     const benefits = snapInfo ? snapInfo.totalSnap : 0;
+    const population = snapInfo ? snapInfo.population : 0;
 
     locations.push(locId);
     z.push(benefits / 1e6); // Convert to millions for colorscale
@@ -94,18 +108,22 @@ export default function SNAPDistrictMap(props) {
     customdata.push({
       state: state,
       district: cd,
-      benefits: benefits
+      benefits: benefits,
+      population: population
     });
 
     // Build hover text
-    const districtName = feature.properties.NAME
+    const districtName = feature.properties.NAMELSAD
+      ? feature.properties.NAMELSAD
+      : feature.properties.NAME
       ? `District ${feature.properties.NAME}`
       : `District ${cd}`;
 
     text.push(
       `${districtName}<br>` +
       `State FIPS: ${state}<br>` +
-      `SNAP Benefits: $${(benefits / 1e6).toFixed(1)}M`
+      `SNAP Benefits: $${(benefits / 1e6).toFixed(1)}M<br>` +
+      `Recipients: ${(population / 1e3).toFixed(1)}K`
     );
   });
 
@@ -123,12 +141,12 @@ export default function SNAPDistrictMap(props) {
     featureidkey: 'id',
     locationmode: 'geojson-id',
     colorscale: [
-      [0, '#f7fbff'],
-      [0.2, '#deebf7'],
-      [0.4, '#9ecae1'],
-      [0.6, '#4292c6'],
-      [0.8, '#2171b5'],
-      [1, '#08519c']
+      [0, '#fee5d9'],
+      [0.2, '#fcbba1'],
+      [0.4, '#fc9272'],
+      [0.6, '#fb6a4a'],
+      [0.8, '#ef3b2c'],
+      [1, '#a50f15']
     ],
     colorbar: {
       title: {
@@ -181,6 +199,53 @@ export default function SNAPDistrictMap(props) {
 
   return (
     <div style={{ width: '100%' }}>
+      {/* Map Type Toggle */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        marginBottom: '20px'
+      }}>
+        <div style={{
+          display: 'inline-flex',
+          background: '#f0f0f0',
+          borderRadius: '8px',
+          padding: '4px'
+        }}>
+          <button
+            onClick={() => setMapType('hex')}
+            style={{
+              padding: '10px 24px',
+              border: 'none',
+              borderRadius: '6px',
+              background: mapType === 'hex' ? '#39C6C0' : 'transparent',
+              color: mapType === 'hex' ? 'white' : '#333',
+              fontWeight: mapType === 'hex' ? 'bold' : 'normal',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              fontSize: '14px'
+            }}
+          >
+            Hexagonal Map
+          </button>
+          <button
+            onClick={() => setMapType('real')}
+            style={{
+              padding: '10px 24px',
+              border: 'none',
+              borderRadius: '6px',
+              background: mapType === 'real' ? '#39C6C0' : 'transparent',
+              color: mapType === 'real' ? 'white' : '#333',
+              fontWeight: mapType === 'real' ? 'bold' : 'normal',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease',
+              fontSize: '14px'
+            }}
+          >
+            Geographic Map
+          </button>
+        </div>
+      </div>
+
       {/* Statistics Cards */}
       <div style={{
         display: 'flex',
@@ -193,12 +258,16 @@ export default function SNAPDistrictMap(props) {
           value={`$${(totalBenefits / 1e9).toFixed(1)}B`}
         />
         <StatCard
+          label="SNAP Recipients"
+          value={`${(totalPopulation / 1e6).toFixed(1)}M`}
+        />
+        <StatCard
           label="Congressional Districts"
           value={districtCount}
         />
         <StatCard
-          label="Average per District"
-          value={`$${(avgBenefits / 1e6).toFixed(0)}M`}
+          label="Avg Recipients / District"
+          value={`${(avgPopulation / 1e3).toFixed(0)}K`}
         />
       </div>
 
@@ -219,13 +288,25 @@ export default function SNAPDistrictMap(props) {
 function StatCard({ label, value }) {
   return (
     <div style={{
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: '#2C6496',
       color: 'white',
       padding: '20px',
       borderRadius: '8px',
       flex: '1',
-      minWidth: '200px'
-    }}>
+      minWidth: '200px',
+      transition: 'all 0.2s ease'
+    }}
+    onMouseEnter={(e) => {
+      e.currentTarget.style.background = '#1d3e5e';
+      e.currentTarget.style.transform = 'translateY(-2px)';
+      e.currentTarget.style.boxShadow = '0 4px 12px rgba(44, 100, 150, 0.25)';
+    }}
+    onMouseLeave={(e) => {
+      e.currentTarget.style.background = '#2C6496';
+      e.currentTarget.style.transform = 'translateY(0)';
+      e.currentTarget.style.boxShadow = 'none';
+    }}
+    >
       <div style={{
         fontSize: '0.9em',
         opacity: 0.9,

@@ -90,10 +90,19 @@ python3 -m http.server 8000
 
 A production-ready React component is available in `SNAPDistrictMap.jsx`:
 
+**Features:**
+- **Interactive toggle** between hexagonal cartogram and geographic map views
+- Hexagonal map (equal representation for each district)
+- Geographic map (actual congressional district boundaries)
+- Hover interactions showing district details and SNAP benefits
+- Statistics dashboard
+- Mobile-responsive design
+
 **Integration steps:**
 1. Copy `SNAPDistrictMap.jsx` to `/src/pages/policy/output/snap/`
 2. Move data files to `/public/data/`:
-   - `hex_congressional_districts.geojson`
+   - `hex_congressional_districts.geojson` (608K)
+   - `real_congressional_districts.geojson` (4.8M)
    - `snap_by_congressional_district.csv`
 3. Add route in `PolicyEngine.jsx`
 4. Update imports to match PolicyEngine app structure
@@ -109,11 +118,16 @@ A production-ready React component is available in `SNAPDistrictMap.jsx`:
 - `plot_snap_hexmap.py` - Generate static hexagonal cartogram PNG
 - `snap_hexmap_interactive.html` - Interactive hexagonal cartogram
 - `convert_hex_to_geojson.py` - Convert hex shapefiles to GeoJSON
+- `convert_census_to_geojson.py` - Convert Census Bureau shapefiles to GeoJSON
 - `hex_congressional_districts.geojson` - Hexagonal cartogram GeoJSON (608K)
+- `real_congressional_districts.geojson` - Geographic districts GeoJSON (4.8M, 118th Congress)
 - `HexCDv31/` - Congressional district hex shapefile
 - `HexDDv20/` - Non-voting delegate districts hex shapefile
-- `SNAPDistrictMap.jsx` - React component for PolicyEngine app
+- `cb_2023_us_cd118_5m.*` - Census Bureau 118th Congress shapefiles
+- `SNAPDistrictMap.jsx` - React component for PolicyEngine app (with hex/real toggle)
 
-## Data Source
+## Data Sources
 
-Hexagonal cartogram from [The Downballot's maps database](https://docs.google.com/spreadsheets/d/1LrBXlqrtSZwyYOkpEEXFwQggvtR0bHHTxs9kq4kjOjw/edit)
+**Hexagonal cartogram:** [The Downballot's maps database](https://docs.google.com/spreadsheets/d/1LrBXlqrtSZwyYOkpEEXFwQggvtR0bHHTxs9kq4kjOjw/edit)
+
+**Geographic boundaries:** [US Census Bureau Cartographic Boundary Files](https://www2.census.gov/geo/tiger/GENZ2023/shp/) - 118th Congressional Districts (2023)
